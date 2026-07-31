@@ -1,0 +1,61 @@
+# Build the demo and publish it to GitHub Pages.
+#
+# Uses the Pages-native deployment (`actions/deploy-pages`) rather than pushing
+# a `gh-pages` branch: no build output is committed to the repository, and the
+# deployment is attributed to the workflow run that produced it.
+#
+# Before the first run, set Settings → Pages → Source to **GitHub Actions**.
+# Without that, this workflow succeeds and nothing appears at the site URL.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Lets you re-publish from the Actions tab without an empty commit — useful
+  # when the site needs restoring in a hurry before a presentation.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time. `cancel-in-progress: false` so a run that is
+# already publishing is allowed to finish rather than leaving the site
+# half-updated.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # `npm ci` needs the lockfile to match package.json exactly; it fails
+      # loudly on drift instead of silently resolving different versions.
+      - run: npm ci
+
+      # `npm run build` runs `tsc --noEmit` first, so a type error fails the
+      # deployment rather than shipping a broken bundle.
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

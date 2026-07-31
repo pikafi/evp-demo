@@ -1,0 +1,597 @@
+@import 'tailwindcss';
+
+/* ============================================================
+   Design tokens — 07_DESIGN_SYSTEM.md
+   These are the ONLY place raw hex values appear. Components must
+   reference the generated utilities (bg-surface, text-ink, …) or the
+   custom properties below. Never hard-code a color in a component.
+   ============================================================ */
+@theme {
+  /* Surfaces and text */
+  --color-app: #f5f7fa; /* --bg-app */
+  --color-surface: #ffffff; /* --bg-surface */
+  --color-subtle: #eef2f7; /* --bg-subtle */
+  --color-ink: #172033; /* --text-primary */
+  --color-muted: #5c677d; /* --text-secondary */
+  --color-line: #dce2ea; /* --border */
+
+  /* Brand and semantic ramps */
+  --color-navy-900: #13203b;
+  --color-blue-600: #2563eb;
+  --color-blue-100: #eaf1ff;
+  --color-green-600: #169b62;
+  --color-green-100: #e8f7f0;
+  --color-orange-600: #d97706;
+  --color-orange-100: #fff3de;
+  --color-red-600: #d64545;
+  --color-red-100: #fdecec;
+
+  /* Risk-model series colors. Carried over from the legacy build because the
+     palette was already validated for colour-vision deficiency; the mapping
+     RR3 blue / RR4 green / RR5 red must stay identical across every chart. */
+  --color-rr3: #2563eb;
+  --color-rr4: #169b62;
+  --color-rr5: #d64545;
+
+  /* Typography */
+  --font-sans: Inter, 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+
+  --text-display: 2rem; /* 32/40, 700 */
+  --text-display--line-height: 2.5rem;
+  --text-display--font-weight: 700;
+
+  --text-h1: 1.75rem; /* 28/36, 700 */
+  --text-h1--line-height: 2.25rem;
+  --text-h1--font-weight: 700;
+
+  --text-h2: 1.375rem; /* 22/30, 650 */
+  --text-h2--line-height: 1.875rem;
+  --text-h2--font-weight: 650;
+
+  --text-h3: 1.125rem; /* 18/26, 650 */
+  --text-h3--line-height: 1.625rem;
+  --text-h3--font-weight: 650;
+
+  --text-body: 0.9375rem; /* 15/24, 400 */
+  --text-body--line-height: 1.5rem;
+
+  --text-small: 0.8125rem; /* 13/20, 400 */
+  --text-small--line-height: 1.25rem;
+
+  --text-label: 0.75rem; /* 12/16, 600 */
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 600;
+
+  /* Shape */
+  --radius-card: 0.75rem; /* 12px */
+
+  /* Motion — 150–220ms for hover/disclosure/drawer, 250–350ms for panels */
+  --ease-standard: cubic-bezier(0.2, 0, 0.13, 1);
+
+  /* ----------------------------------------------------------------
+     Brand & Value pass — Phase 0 (docs/UX_BRAND_VALUE_AUDIT.md §3).
+     Additive only: every entry below is a new token or an alias onto an
+     existing one. No existing token's value changes, so nothing renders
+     differently until a Phase 1+ page opts into one of these by name.
+     ---------------------------------------------------------------- */
+
+  /* Semantic brand aliases onto the existing blue ramp. */
+  --color-brand-primary: var(--color-blue-600);
+  --color-brand-primary-soft: var(--color-blue-100);
+  --color-brand-primary-subtle: #f5f8ff;
+  /* Was a magic hex in Button.tsx's hover state; same value, now named. */
+  --color-brand-primary-hover: #1d4fd0;
+
+  /* Warm/accent surfaces. --color-app stays the current cool gray — this is
+     an opt-in surface for specific callouts, not a global background swap. */
+  --color-surface-warm: #f8f6f2;
+  --color-surface-accent: var(--color-blue-100);
+
+  /* Positive/attention/danger semantics onto the existing green/orange/red ramps. */
+  --color-positive: var(--color-green-600);
+  --color-positive-soft: var(--color-green-100);
+  --color-attention: var(--color-orange-600);
+  --color-attention-soft: var(--color-orange-100);
+  --color-danger: var(--color-red-600);
+  --color-danger-soft: var(--color-red-100);
+
+  /* Muted violet for future/projection content — did not exist before. */
+  --color-future: #7c6fe0;
+  --color-future-soft: #efecfb;
+
+  /* Radius scale, additive. Deliberately NOT named --radius-sm/-lg: those
+     collide with Tailwind's built-in scale, which `rounded-lg` etc. already
+     use everywhere in the app — reusing the names would silently re-skin
+     every button and input. --radius-card stays 12px for the same reason;
+     bumping it to 14px is a Phase 2+ decision once it's reviewed globally. */
+  --radius-control-sm: 0.5rem; /* 8px — small controls */
+  --radius-control: 0.625rem; /* 10px — buttons/inputs, opt-in */
+  --radius-surface-lg: 1.125rem; /* 18px — large guidance/onboarding surfaces */
+
+  /* Soft shadow, for drawers/dialogs/floating guidance only — cards stay
+     borderless-and-shadowless per the existing rule. */
+  --shadow-float: 0 8px 24px rgba(20, 32, 59, 0.12);
+
+  /* ----------------------------------------------------------------
+     Alpha brand palette — docs/EVP_Brand_Value_Package/
+     FINAL_BRAND_IMPLEMENTATION_BRIEF.md §2. This block replaces the
+     VISUAL_DIRECTION_V2 warm palette (cream/mint/peach), which the brief
+     explicitly rejects and which only the L3 My Plan page ever consumed.
+
+     Exact brief hexes. Where the brief's value already exists under another
+     name it is aliased rather than duplicated (#2563EB, #D97706, #D64545).
+     Where it is close-but-not-equal to an existing shared token
+     (--color-navy-900 #13203b, --color-muted #5c677d, --color-green-600
+     #169b62) a NEW token is added instead of repointing the old one, so no
+     other page shifts by a single pixel.
+     ---------------------------------------------------------------- */
+
+  --color-ink-navy: #14213d; /* headings and the hero figure */
+  --color-icy: #eef5ff; /* large tinted surface (status console) */
+  --color-cyan-hi: #ddf4ff; /* the single mascot halo */
+  --color-silver: #e8edf5; /* progress track, hairlines */
+  /* Declared for completeness — it is the brief's page canvas, and the shell's
+     existing --color-app (#f5f7fa) already sits within one unit per channel of
+     it. Not consumed yet: at that distance it has no usable contrast against
+     the canvas, so My Plan's panels use --color-icy and white instead. */
+  --color-cool: #f6f8fc;
+  --color-slate: #64748b; /* secondary text */
+  --color-mint-600: #22a06b; /* the employee's own share, positive change */
+
+  /* Dominant figure, one per page. Larger than --text-display (32px), which
+     stays the shared page-level maximum. 52px per the brief's 48–56 range —
+     the previous 56px value was rejected. */
+  --text-hero: 3.25rem; /* 52/56, 700 */
+  --text-hero--line-height: 3.5rem;
+  --text-hero--font-weight: 700;
+
+  /* Radius steps used by the brand pass. Applied deliberately by surface
+     size — console > rail > panel > control — never uniformly. */
+  --radius-console: 1.75rem; /* 28px */
+  --radius-rail: 1.5rem; /* 24px */
+  --radius-panel: 1.25rem; /* 20px */
+  --radius-control-lg: 1rem; /* 16px */
+
+  /* ----------------------------------------------------------------
+     L3 My Plan — 示意 A, the hero-card composition.
+     Consumed only by `features/personal/MyPlan.tsx`. Additive: no shared
+     token changes value, so no other page shifts.
+
+     The page is rounded white cards on the existing canvas. Alpha blue is
+     the employer's colour and appears in exactly two places — the panel
+     stating NT$580,000 and the 71.3% wedge of the composition circle — so
+     the same colour always means the same fact. Purple is reserved for
+     investment growth, and orange is the attention tone used by the concern
+     reaction. All flat and opaque; there are no gradients on this page.
+     ---------------------------------------------------------------- */
+  /* Investment growth. Purple rather than the previous amber: it sits far
+     enough from Alpha blue in hue to stay legible at a 5.4% swatch, and it
+     reads as "value created" without borrowing the warning ramp's orange. */
+  --color-purple: #8b5cf6;
+
+  /* Chunkier than --radius-card, and deliberately generous: at this size the
+     radius is most of what makes the page feel friendly rather than filed. */
+  --radius-hero: 2.25rem; /* 36px */
+  --radius-inset: 1.75rem; /* 28px — the tinted panel inside the hero card */
+
+  /* Soft lift for the page's cards. Two layers: a hairline-weight contact
+     shadow so the card has an edge without a border, and a wide, very low
+     opacity ambient shadow so it sits on the canvas rather than being pasted
+     onto it. */
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.04), 0 16px 34px -22px rgba(20, 33, 61, 0.18);
+
+  /* The seat the composition circle and its figures sit on. */
+  --color-inset: #f5f8ff;
+}
+
+/* Layout constants referenced by the shell. Kept as plain custom properties
+   because they are structural, not utility-generating. */
+:root {
+  --app-bar-height: 64px;
+  --content-max-width: 1280px;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--color-app);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Money and percentages use tabular numerals everywhere so columns align. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Visible focus for keyboard users on every interactive element. */
+  :focus-visible {
+    outline: 2px solid var(--color-blue-600);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-blue-100);
+  }
+}
+
+/* ----------------------------------------------------------------
+   L3 My Plan motion — one coordinated reveal, ~1.9s, five beats.
+
+   The point is that the circle and the employer story are causally linked
+   rather than starting independently:
+
+     0ms     cards are already there — the surface is the page, not an event
+     0–520   the circle sweeps open clockwise; employer is the first wedge,
+             so the blue slice is most of what you watch being drawn
+     260–900 NT$814,000 counts, STARTING while the circle is still drawing
+             so the two read as one event rather than two
+     520     the instant the blue wedge completes, the blue employer panel
+             lands and NT$580,000 counts — the wedge finishing is the cue,
+             and the shared colour carries the causality
+     1150    progress extends, only once "what you have" is fully told
+     1400    NT$1,757,000 lands
+
+   Nothing else moves. Labels, legend rows, metric rows, links, disclosures
+   and both mascots are present from the first frame. The reduced-motion
+   block below collapses all of it to end state — full circle, exact
+   figures, filled progress — so no information is ever behind an animation.
+   ---------------------------------------------------------------- */
+
+/* The circle's radial sweep. */
+@keyframes brand-arc-draw {
+  from {
+    stroke-dashoffset: var(--arc-total);
+  }
+}
+
+/* Horizontal measures grow from their origin. `--plan-extent` is the final
+   width, set per element. */
+@keyframes plan-extend {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--plan-extent);
+  }
+}
+
+/* The employer panel and the projected gain: a short scale-in that reads as
+   the value landing rather than fading up like body copy. */
+@keyframes plan-land {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+/* Card entrance. The three surfaces lift in on overlapping delays so the
+   first view assembles as one directed gesture rather than as parts that
+   each happen to fade. */
+@keyframes plan-lift {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.988);
+  }
+}
+
+
+/* The mascot's resting state. Slow, small, and symmetrical — enough to read
+   as alive, not enough to read as unstable. This is the only looping
+   animation in the app, and reduced motion stops it. */
+@keyframes plan-hover {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+
+/* ----------------------------------------------------------------
+   Reaction layer — one keyframe per emotional state.
+
+   Every element that reacts (mascot, message, decoration, the focused
+   figure) is keyed by the active state in React, so switching state
+   remounts it and the animation replays with no page reload. That is the
+   whole replay mechanism; nothing here depends on page load.
+
+   Reduced motion is handled in the component, not here: the reaction
+   elements are rendered with no animation at all, so they arrive in their
+   final state rather than at 0.01ms speed.
+   ---------------------------------------------------------------- */
+
+/* steady — arrives and settles, with the faintest overshoot. */
+@keyframes mood-settle {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  55% {
+    transform: translateY(-4px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* milestone — two hops, the second smaller. */
+@keyframes mood-cheer {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(-28px) scale(1.07);
+  }
+  52% {
+    transform: translateY(0) scale(0.96);
+  }
+  72% {
+    transform: translateY(-13px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* nearly — leans toward the progress bar on its left and stays leaning. */
+@keyframes mood-lean {
+  0% {
+    opacity: 0;
+    transform: translateX(24px) scale(0.96);
+  }
+  62% {
+    transform: translateX(-16px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-9px) scale(1);
+  }
+}
+
+/* improved — a squash-and-present pop toward the changed value. */
+@keyframes mood-present {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+  46% {
+    transform: translateY(-7px) scale(1.06);
+  }
+  68% {
+    transform: translateY(2px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* concern — a small surprised rise, then a disappointed droop it holds. */
+@keyframes mood-dip {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.03);
+  }
+  42% {
+    transform: translateY(11px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(7px) scale(0.99);
+  }
+}
+
+/* faster-than-usual — zips in from the right and skids to a stop. Distinct
+   from mood-cheer's hop: this state is about speed, not celebration. */
+@keyframes mood-dash {
+  0% {
+    opacity: 0;
+    transform: translateX(46px) scale(0.94);
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(-10px) scale(1.04);
+  }
+  78% {
+    transform: translateX(4px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* Account-side causes — a missed contribution, stale data. The mascot rises
+   into view and stays leaning in, checking rather than despairing. */
+@keyframes mood-peek {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.97);
+  }
+  64% {
+    transform: translateY(-6px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(2px) scale(1);
+  }
+}
+
+/* The message strip. */
+@keyframes mood-strip {
+  0% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Decoration. One per state, so no two states share a treatment. */
+@keyframes mood-confetti {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.3) rotate(0deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) scale(1) rotate(160deg);
+  }
+}
+
+@keyframes mood-spark {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mood-drift {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@keyframes mood-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes mood-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* faster-than-usual — trailing lines that stretch and release. */
+@keyframes mood-streak {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateX(0) scaleX(0.7);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(3px) scaleX(1);
+  }
+}
+
+/* Account-side causes — a slow halo and a small nudge. Deliberately calm:
+   a warning should be noticed, not made alarming. */
+@keyframes mood-pulse {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.1;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.2;
+  }
+}
+
+@keyframes mood-nudge {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-2px);
+  }
+  90% {
+    transform: translateY(1px);
+  }
+}
+
+/* The figure or control this state is about: two soft rings, then nothing.
+   `--mood-ring` is set per state. */
+@keyframes mood-focus {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  18% {
+    box-shadow: 0 0 0 9px var(--mood-ring);
+  }
+  38% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  58% {
+    box-shadow: 0 0 0 9px var(--mood-ring);
+  }
+  78% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* A brief emphasis on the whole pie. Scales about its own centre, so every
+   wedge moves together and the chart stays contiguous. */
+@keyframes mood-pie {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.045);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
