@@ -34,6 +34,10 @@ const MARGIN = 16;
 const CARD_WIDTH = 340;
 /** Padding of the spotlight cut-out around the target. */
 const HALO = 8;
+/** Consecutive identical frames that count as "the scroll has stopped". */
+const STABLE_FRAMES = 3;
+/** Hard cap on waiting for a target to stop moving. */
+const SETTLE_TIMEOUT_MS = 1200;
 
 interface Box {
   top: number;
@@ -111,50 +115,85 @@ export function TourOverlay() {
 
   const [anchorBox, setAnchorBox] = useState<Box | null>(null);
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null);
+  /** False while the target is still moving; the card is hidden until true. */
+  const [placed, setPlaced] = useState(false);
 
   const { definition, step, stepIndex, stepCount, finished, settling, targetEl } = tour;
   const running = definition !== null;
 
-  // Bring the target into view before measuring it, or a card anchored to
-  // something below the fold is positioned off screen.
-  useEffect(() => {
-    if (!targetEl) return;
+  /**
+   * Scroll the target into view, wait for the scroll to actually finish, and
+   * only then place the card.
+   *
+   * The previous version measured immediately and then re-measured on a timer
+   * for 900ms, so the card was positioned against a moving target and visibly
+   * slid into place behind the scroll — placing itself, then correcting.
+   *
+   * Now the card stays hidden until the target's rect has been identical for a
+   * few consecutive frames. The scroll happens behind a spotlight that is
+   * already tracking correctly, and the card fades in once, at its final
+   * position. A hard cap stops the wait from hanging if something on the page
+   * animates indefinitely.
+   */
+  useLayoutEffect(() => {
+    if (!targetEl) {
+      setAnchorBox(null);
+      setPlaced(false);
+      return;
+    }
+
+    setPlaced(false);
     targetEl.scrollIntoView({
       block: 'center',
       inline: 'nearest',
       behavior: reduced ? 'auto' : 'smooth',
     });
-  }, [targetEl, reduced]);
 
-  // Measure on every relevant change, and keep measuring while the smooth
-  // scroll above is still settling.
-  useLayoutEffect(() => {
-    if (!targetEl) {
-      setAnchorBox(null);
-      return;
-    }
+    let frame = 0;
+    let stableFrames = 0;
+    let last: Box | null = null;
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS;
 
-    const measure = () => {
+    const read = (): Box => {
       const r = targetEl.getBoundingClientRect();
-      setAnchorBox({ top: r.top, left: r.left, width: r.width, height: r.height });
+      return { top: r.top, left: r.left, width: r.width, height: r.height };
     };
-    measure();
 
-    const onChange = () => measure();
+    const same = (a: Box | null, b: Box) =>
+      a !== null &&
+      Math.abs(a.top - b.top) < 0.5 &&
+      Math.abs(a.left - b.left) < 0.5 &&
+      Math.abs(a.width - b.width) < 0.5 &&
+      Math.abs(a.height - b.height) < 0.5;
+
+    const tick = () => {
+      const box = read();
+      // The spotlight follows live, so the highlight tracks the scroll while
+      // the card waits — the movement reads as intentional rather than as a
+      // mistake being corrected.
+      setAnchorBox(box);
+      stableFrames = same(last, box) ? stableFrames + 1 : 0;
+      last = box;
+
+      if (stableFrames >= STABLE_FRAMES || Date.now() > deadline) {
+        setPlaced(true);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+
+    // After settling, keep following user-initiated movement.
+    const onChange = () => setAnchorBox(read());
     window.addEventListener('resize', onChange);
     window.addEventListener('scroll', onChange, true);
-    // Re-measure for a few frames so the card lands correctly after a smooth
-    // scroll, without subscribing to an animation loop for the whole tour.
-    const settle = window.setInterval(measure, 100);
-    const stop = window.setTimeout(() => window.clearInterval(settle), 900);
 
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', onChange);
       window.removeEventListener('scroll', onChange, true);
-      window.clearInterval(settle);
-      window.clearTimeout(stop);
     };
-  }, [targetEl]);
+  }, [targetEl, reduced]);
 
   // Position the card once both its own size and the anchor box are known.
   useLayoutEffect(() => {
@@ -164,10 +203,12 @@ export function TourOverlay() {
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     if (!anchorBox) {
       // Completion card, or a step whose target could not be measured: centre.
+      // Nothing is scrolling, so there is nothing to wait for.
       setCardPos({
         top: Math.max(MARGIN, viewport.height / 2 - size.height / 2),
         left: Math.max(MARGIN, viewport.width / 2 - size.width / 2),
       });
+      setPlaced(true);
       return;
     }
     setCardPos(positionCard(anchorBox, size, step?.placement ?? 'auto', viewport));
@@ -235,9 +276,14 @@ export function TourOverlay() {
           top: cardPos?.top ?? -9999,
           left: cardPos?.left ?? -9999,
           width: CARD_WIDTH,
-          opacity: cardPos ? 1 : 0,
+          // Hidden until the anchor has stopped moving, so the card appears
+          // once at its final position instead of chasing the scroll.
+          opacity: placed && cardPos ? 1 : 0,
+          pointerEvents: placed && cardPos ? undefined : 'none',
           animation:
-            reduced || !cardPos ? undefined : `mood-strip ${MOTION.strip}ms ${MOTION.ease} both`,
+            reduced || !placed || !cardPos
+              ? undefined
+              : `mood-strip ${MOTION.strip}ms ${MOTION.ease} both`,
         }}
       >
         <div className="flex items-start gap-3">

@@ -714,9 +714,19 @@ interface CircleSlice {
  * Contiguous by construction: every wedge is generated from its own `pct`,
  * they all share the same centre and the same radius, and each starts exactly
  * where the last one ended. No wedge is positioned independently, so changing
- * any figure changes the proportions and nothing else. The only emphasis
- * available is a brief scale of the whole group about its own centre, which
- * moves every wedge together and leaves the chart joined.
+ * any figure changes the proportions and nothing else.
+ *
+ * Two emphases, and both preserve that property:
+ *
+ *  - the reaction pulse scales the whole group about its own centre, moving
+ *    every wedge together;
+ *  - hover lifts one wedge outward **along its own bisector**, an offset
+ *    derived from the same angles that drew it. The slice separates but its
+ *    shape and proportion are untouched, and it returns on leave — the chart
+ *    is never left in a state that misrepresents the split.
+ *
+ * `r` leaves `POP` units of headroom inside the viewBox, and the reveal mask is
+ * widened by the same amount, so a lifted wedge is clipped by neither.
  */
 function CompositionCircle({
   slices,
@@ -735,11 +745,19 @@ function CompositionCircle({
   pulseDelay: number;
 }) {
   const maskId = useId();
+  const [hovered, setHovered] = useState<string | null>(null);
+  const reduced = usePrefersReducedMotion();
+
   const size = 100;
   const c = size / 2;
-  const r = c - 0.5;
+  /** How far a hovered wedge lifts, in viewBox units. */
+  const POP = 4;
+  // Headroom for the lift, so a raised wedge stays inside the viewBox.
+  const r = c - 0.5 - POP;
   const maskRadius = r / 2;
   const maskLength = 2 * Math.PI * maskRadius;
+  // The mask must cover the lifted position too, or the raised part vanishes.
+  const maskWidth = r + POP * 2;
 
   let cursor = -Math.PI / 2;
   const drawn = slices.map((slice) => {
@@ -773,7 +791,7 @@ function CompositionCircle({
             r={maskRadius}
             fill="none"
             stroke="#fff"
-            strokeWidth={r}
+            strokeWidth={maskWidth}
             strokeDasharray={maskLength}
             strokeDashoffset={0}
             transform={`rotate(-90 ${c} ${c})`}
@@ -801,16 +819,34 @@ function CompositionCircle({
             : undefined
         }
       >
-        {drawn.map((slice) => (
-          <path
-            key={slice.key}
-            d={wedge(slice.start, slice.end)}
-            fill={slice.color}
-            stroke="var(--color-inset)"
-            strokeWidth={0.9}
-            strokeLinejoin="round"
-          />
-        ))}
+        {drawn.map((slice) => {
+          const lifted = hovered === slice.key;
+          // Outward along the wedge's own bisector — the same angles that
+          // generated its shape, so the lift can never distort the split.
+          const mid = (slice.start + slice.end) / 2;
+          const dx = lifted ? Math.cos(mid) * POP : 0;
+          const dy = lifted ? Math.sin(mid) * POP : 0;
+          return (
+            <path
+              key={slice.key}
+              d={wedge(slice.start, slice.end)}
+              fill={slice.color}
+              stroke="var(--color-inset)"
+              strokeWidth={0.9}
+              strokeLinejoin="round"
+              onMouseEnter={() => setHovered(slice.key)}
+              onMouseLeave={() => setHovered((current) => (current === slice.key ? null : current))}
+              style={{
+                transform: `translate(${dx}px, ${dy}px)`,
+                // Fades the others back rather than brightening the hovered
+                // one: the wedge colours carry meaning and must not shift.
+                opacity: hovered && !lifted ? 0.72 : 1,
+                cursor: 'pointer',
+                transition: reduced ? undefined : 'transform 180ms cubic-bezier(0.16,1,0.3,1), opacity 180ms ease',
+              }}
+            />
+          );
+        })}
       </g>
     </svg>
   );
