@@ -1,23 +1,19 @@
 # Alpha EVP Platform Rebuild — Current Project Handoff
 
-Source-of-truth snapshot after Tasks 0–5 of `10_BUILD_ORDER.md` (see
+Source-of-truth snapshot after Tasks 0–7 of `10_BUILD_ORDER.md`, plus two
+post-Task-7 extensions and GitHub Pages deployment prep (see
 `/Users/pikafi/Desktop/EVP_Rebuild_Claude_Package/`). This file describes only
 the current state — not how it was reached. For the original audit and its
 full reasoning, see `docs/00_TASK0_AUDIT.md`.
 
-> ⚠️ **§7 of this file is stale.** For anything visual, read these two instead:
+> **Reading order.** This file is the functional snapshot. For anything
+> visual or interactive that is shared across pages, the authority is
+> **`docs/ALPHA_PLATFORM_DESIGN_SYSTEM.md`**; for the L3 My Plan page
+> specifically, `docs/L3_MY_PLAN_VISUAL_DIRECTION.md`.
+> `VISUAL_REDESIGN_HANDOFF.md` records what is in the tree and why.
 >
-> - **`VISUAL_REDESIGN_HANDOFF.md`** (app root) — what is in the tree: files,
->   tokens, the L3 My Plan reaction layer, the shared blue app bar, responsive
->   breakpoints, rejected directions, known concerns.
-> - **`docs/L3_MY_PLAN_VISUAL_DIRECTION.md`** — the governing direction and the
->   principles any further visual change must respect.
->
-> L3 My Plan has been redesigned and refined; the direction was chosen from
-> rendered mockups and built. **It must still not be propagated to any other
-> page.** One shell change *is* shared: the app bar is now Alpha blue on every
-> screen. Functionally, Tasks 0–5 are complete and unaffected, and §§1–6 and 8–9
-> of this file remain accurate.
+> §7 below is retained only as history and has been collapsed — the warm
+> cream/peach direction it described was removed from the tree long ago.
 
 Legacy reference build: `/Users/pikafi/Desktop/ /EVP/index.html` (untouched,
 still the visual/behavioral source of truth for anything not yet rebuilt).
@@ -34,27 +30,32 @@ still the visual/behavioral source of truth for anything not yet rebuilt).
 | 3 | L3 employee experience (7 screens + profile) | Done |
 | 4 | L2 company experience (7 screens) | Done |
 | 5 | L1 fund-manager experience | Done |
-| 6 | Cross-role integration, search, notifications polish | Not started |
-| 7 | Responsive/accessibility/QA pass | Not started |
+| 6 | Cross-role integration, search, notifications, help, freshness, deep links | Done |
+| 7 | Responsive/accessibility/QA, confirmations, form persistence, demo reset | Done |
+
+Two extensions were commissioned after Task 7 and are **not** part of the
+`10_BUILD_ORDER.md` numbering:
+
+| Extension | Scope | Status |
+|---|---|---|
+| Guided tour | Replayable role-specific product tour (`features/tour/`) | Done |
+| Alpha assistant | Page-aware grounded assistant (`features/assistant/`) | Done |
+| Deployment | GitHub Pages: relative `base`, `HashRouter`, Actions workflow | Prepared, not yet pushed |
 
 Every route in the app now renders a real screen inside the shell — no
 `Placeholder` components remain (the component itself was deleted once the
 last L1 route was wired up).
 
-**Brand & Value / visual-design pass** (separate initiative, not part of the
-Task 0–7 numbering above): **L3 My Plan is built.** Direction 示意 A was chosen
-from three rendered mockups, implemented, then refined over four passes — blue
-app bar, purple for 投資成長, a cuteness pass, and a five-state emotional
-reaction layer with a demo control.
+**Brand & Value / visual-design pass** (separate initiative): began as the L3
+My Plan redesign (direction 示意 A), then — on explicit instruction — was
+*extracted into a platform theme* and applied across L1, L2 and L3. The
+extraction is the important part: pages now get the Alpha look by using shared
+components, not by copying class strings.
 
-Four files carry that work: `src/features/personal/MyPlan.tsx`,
-`src/styles/index.css`, and — shared across every page —
-`src/components/shell/AppHeader.tsx` and `src/components/shell/PrimaryNav.tsx`.
-
-The governing direction is `docs/L3_MY_PLAN_VISUAL_DIRECTION.md`. It replaced
-`FINAL_BRAND_IMPLEMENTATION_BRIEF.md`, which is superseded and archived at
-`docs/archive/visual-history/`. §7 of this file is historical; see
-`VISUAL_REDESIGN_HANDOFF.md` for current state and what is not yet authorised.
+The authority is **`docs/ALPHA_PLATFORM_DESIGN_SYSTEM.md`**.
+`docs/L3_MY_PLAN_VISUAL_DIRECTION.md` still governs the My Plan page itself.
+`FINAL_BRAND_IMPLEMENTATION_BRIEF.md` is superseded and archived at
+`docs/archive/visual-history/`.
 
 ---
 
@@ -201,6 +202,70 @@ fabricating a number). L3: 6 steps including KYC.
 switcher, notification menu, route guards that render 403/error/loading
 *inside* the shell (never a bare page).
 
+### Cross-role integration (Task 6)
+- **Capability gating.** `can()` was dead code outside onboarding; it now
+  gates 新增機構, 新增員工, 匯入, and 儲存草稿／發佈. Route guards unchanged.
+- **Global search** — `components/shell/CommandMenu.tsx`, ⌘K/Ctrl-K. Indexes
+  the role's own navigation model plus scope-filtered adapter data, so a
+  result can never link somewhere the role may not go. Employee names come
+  from `employee.name`, which the adapter has already masked for L2.
+- **Notifications** — role-correct destinations (`hrefByRole` in the mock
+  adapter) and read receipts persisted to `localStorage`. Previously every
+  seed pointed at `/l1/...`, so an L2 administrator's only notification led
+  to the 403 page.
+- **Help drawer** — the 8 legacy FAQ entries ported verbatim, filtered by
+  role, plus a 「目前位置」 panel resolved from the navigation model.
+- **Data freshness** added to Advice, TradeEntry, Transactions,
+  RetirementProjection, Withdrawal. Deliberately *not* on model
+  library/comparison — a model's target weights are not dated account data.
+- **Pagination is deliberately not built.** Largest table is 14 rows.
+
+### Polish and QA (Task 7)
+- **`useModalFocus`** — focus trap, initial focus and restore-to-opener for
+  every `aria-modal` surface. Skip link (`跳至主要內容`) added to `AppLayout`.
+- **`ConfirmDialog`** — one shared dialog. Guards holding removal (required
+  by `02_FEATURES.md`), 重新設定, and the new demo reset.
+- **`usePersistentState`** — calculator inputs survive navigation and reload
+  (`evp.form.*`), with shape validators so a stale value cannot crash a form.
+- **`adapter.resetDemoData()`** — sweeps the `evp.` prefix, keeping only the
+  signed-in persona. Reachable from the user menu behind a danger confirm.
+  Note it also clears onboarding, so a reset returns you to first-run.
+- Currency formatting consolidated onto `formatCurrency`.
+
+### Guided tour (extension) — `features/tour/`
+Replayable, role-specific, 5–6 steps each. `anchors.ts` holds `data-tour`
+ids; `tours.ts` holds copy and targets; the controller navigates between
+routes and **waits for the anchor to render** before showing a step, skipping
+it on timeout rather than hanging. Positioning is measured from
+`getBoundingClientRect()` — never fixed coordinates, which is how the legacy
+walkthrough rotted. State lives at `evp.tour.state`, **separate from
+onboarding**, so replaying never requires resetting setup. Entry points: help
+drawer and user menu.
+
+### Alpha assistant (extension) — `features/assistant/`
+Page-aware, permission-aware, **no generative backend**. Pages publish a
+`PageContext` via `useRegisterPageContext`; the deterministic engine composes
+answers from that and nothing else — it never reads the DOM and holds no
+thresholds. A page's current `Reaction` is reused verbatim as the warning
+explanation, so the assistant cannot describe a warning differently from the
+strip above it. Capability filtering happens once in the provider, never in
+the engine. `assistantService.ts` mirrors the data-adapter pattern:
+`demoAssistant` today, `liveAssistant` throws `NotImplementedError`.
+
+Rich context on: L1 Overview, L2 Overview, L2 EVP (summary and calculator
+tabs), L3 My Plan, L3 Retirement Projection. Every other page falls back to
+navigation help built from the `NAVIGATION` model.
+
+### Deployment (GitHub Pages)
+- `vite.config.ts` → `base: './'` so the bundle runs from any sub-path
+  without being told the repository name.
+- `src/App.tsx` → **`HashRouter`**, not `BrowserRouter`. Pages has no rewrite
+  rules; `/l3/plan` returns 404 on refresh or from a shared link. Verified
+  against a static server serving the build from a sub-path. URLs are
+  `…/#/l3/plan`. One-line revert if the host ever gains rewrites.
+- `.github/workflows/deploy.yml` — type-checks before publishing.
+- **Required once:** Settings → Pages → Source → **GitHub Actions**.
+
 ---
 
 ## 6. Data model notes
@@ -227,125 +292,25 @@ role capability, defined once in `data/mock/models.ts`.
 
 ---
 
-## 7. Visual-design status — SUPERSEDED
+## 7. Visual-design status — HISTORICAL, COLLAPSED
 
-> ⚠️ **This section is out of date.** Read `VISUAL_REDESIGN_HANDOFF.md` (app
-> root) for the current state of the visual work, and
-> `docs/L3_MY_PLAN_VISUAL_DIRECTION.md` for the direction that governs it.
->
-> What changed since this section was written: the warm cream / peach redesign
-> it describes in §7.3 has been removed from the tree, along with every warm
-> token listed in §7.4. The wireframe called for in §7.6 was produced,
-> approved, implemented, and has since been superseded by two further passes.
-> The L3 My Plan page remains **unapproved** and must not be propagated.
->
-> The material below is retained only as history. §7.2 (approved direction) is
-> still broadly correct as identity, but §7.1's pointer to
-> `FINAL_BRAND_IMPLEMENTATION_BRIEF.md` is **no longer valid** — that brief is
-> superseded and archived. The current visual authority is
-> `docs/L3_MY_PLAN_VISUAL_DIRECTION.md`. Everything else here has been overtaken.
+This section used to describe a warm cream/peach direction and a set of warm
+tokens. **None of it is in the tree.** It was removed, replaced by the L3 My
+Plan direction, and that in turn was extracted into a platform theme applied
+across all three roles.
 
-Tasks 0–5 remain complete and are unaffected by anything in this section.
-All data, calculations, routes, permissions, adapters, disclosures, links,
-and workflows are intact and must stay that way.
+Current authorities:
 
-### 7.1 Governing document — CORRECTED
-
-The governing document is `docs/L3_MY_PLAN_VISUAL_DIRECTION.md`.
-
-*Historically*, this section named
-`docs/EVP_Brand_Value_Package/FINAL_BRAND_IMPLEMENTATION_BRIEF.md` as the sole
-source of truth. That brief is now **superseded** and archived at
-`docs/archive/visual-history/FINAL_BRAND_IMPLEMENTATION_BRIEF.md`. It in turn
-superseded, for visual direction:
-
-- `docs/VISUAL_DIRECTION_V2.md` — **superseded, do not follow.** Its warm
-  cream / peach / lavender palette and large-banner hero are explicitly
-  rejected by the brief (§2 "Do not introduce warm cream, peach, butter
-  yellow, pink, or lavender"; §9 lists them as things to remove).
-- `docs/UX_BRAND_VALUE_AUDIT.md` — visual recommendations superseded. Still
-  valid and useful for its factual UX findings, data inconsistencies, and
-  page-level content observations. Do not delete it.
-
-### 7.2 Approved direction
-
-- **Alpha blue and white**, dominant. Primary blue `#2563EB`, deep navy
-  `#14213D`, icy blue surface `#EEF5FF`, light cyan `#DDF4FF`, cool silver
-  `#E8EDF5`, soft cool gray `#F6F8FC`.
-- **Cute futuristic, character-led** — rounded/capsule shape language echoing
-  the mascot, still distinctive when the mascot is removed, never childish or
-  game-like.
-- **Financially credible** — exact money, tabular numerals, visible
-  assumptions, no implied guaranteed returns.
-- Official mascot asset: **`src/assets/brand/friendly_white_robot_mascot.png`**
-  (1024×1024, transparent). It is in place and is the only mascot asset. The
-  old `mascot_reference.png` must not be used.
-
-### 7.3 What is unapproved in the tree right now
-
-**L3 My Plan (`src/features/personal/MyPlan.tsx`) contains an unapproved
-visual redesign.** Specifically rejected:
-
-- warm cream page canvas (`--color-canvas-warm`, a page-scoped fixed layer)
-- peach recommendation surface (`--color-peach-soft`)
-- the large rigid hero-banner composition
-- the mascot floating alone in an empty right-hand column
-- the 56px `--text-hero` scale and the warm token set backing all of the above
-
-**No other page may adopt this direction.** It is not a reference for future
-work — the wireframe starts from the brief, not from this page.
-
-The redesign was left in place deliberately (not reverted) pending the
-decision on how to rebuild it. Reverting or rebuilding is a separate,
-not-yet-authorized step.
-
-### 7.4 Files changed during the unapproved My Plan redesign
-
-Exactly two files:
-
-| File | Change |
+| Scope | Document |
 |---|---|
-| `src/features/personal/MyPlan.tsx` | Full rewrite of the page composition. Data, engine calls, routes, links, and both disclosures preserved; only presentation changed. Imports `friendly_white_robot_mascot.png`. |
-| `src/styles/index.css` | **Additive only.** Added `--color-canvas-warm`, `--color-sky-soft`, `--color-cream`, `--color-mint`, `--color-mint-soft`, `--color-peach`, `--color-peach-soft`, `--text-hero`. No existing token value was changed, so no other page renders differently. |
+| Anything shared across pages | `docs/ALPHA_PLATFORM_DESIGN_SYSTEM.md` |
+| The L3 My Plan page specifically | `docs/L3_MY_PLAN_VISUAL_DIRECTION.md` |
+| What is in the tree, and why | `VISUAL_REDESIGN_HANDOFF.md` |
 
-### 7.5 Other files changed in the earlier (also unapproved) Phase 0/1 pass
-
-These predate the redesign above and are **still in the tree**. They are
-content/hierarchy changes, not the warm-palette direction, but they were never
-visually approved either:
-
-| File | Change |
-|---|---|
-| `src/styles/index.css` | Phase 0 semantic token aliases (`--color-brand-primary*`, `--color-positive*`, `--color-attention*`, `--color-danger*`, `--color-future*`, `--color-surface-warm`, `--color-surface-accent`, radius scale, `--shadow-float`). Additive only. |
-| `src/components/ui/Button.tsx` | Hardcoded hover hex `#1d4fd0` replaced with `--color-brand-primary-hover`. Same rendered value — no visual change. |
-| `src/features/personal/PortfolioOverview.tsx` | **Still carries Phase 1 changes**: three equal KPI cards collapsed into one dominant 市值 with a `投入本金 + 投資成長 = 目前資產` equation; model-return `InlineAlert` → `Disclosure`; 3-bullet closing narrative shortened to one line. |
-| `src/features/company/Overview.tsx` | **Still carries Phase 1 changes**: participation interpretation line, live per-department coverage computation, and a 查看尚未參與員工 action. |
-
-Asset history: `src/assets/brand/mascot.png` (the old 228×234 opaque
-reference) was added during Phase 1 and has since been deleted and replaced by
-`friendly_white_robot_mascot.png`. At one point this left the build broken —
-it is green again now (`npm run typecheck` and `npm run build` both pass).
-
-### 7.6 Exact next step
-
-1. **Produce a wireframe for L3 My Plan. Do not change any code.** Per the
-   brief §10, the deliverable is text-only: wireframe, exact element
-   placement, exact palette, typography scale, spacing and radius values,
-   mascot placement, employer-benefit treatment, and a list of elements
-   deleted / moved / transformed.
-2. Wait for explicit approval of that wireframe.
-3. Only then implement L3 My Plan — and only L3 My Plan.
-4. Verify at 1440px and 1024px, run `npm run typecheck` and `npm run build`,
-   then stop for review.
-5. Do not propagate to any other page until explicitly approved.
-
-Data that must reconcile exactly on that page (real seed values, from
-`MOCK_EMPLOYEE_PROFILE` in `data/mock/l3.ts` — not the illustrative numbers in
-`VALUE_EXPERIENCE.md`): current assets `NT$814,000`; employer `NT$580,000`;
-employee `NT$190,000`; growth `NT$44,000`; target `NT$2,400,000`; progress
-`33.9%`; projected age `48.6`; monthly employer `NT$6,000`; monthly employee
-`NT$3,000`; recommended increase `NT$3,000`; projected additional assets
-`NT$1,757,000`.
+The superseded briefs are archived under `docs/archive/visual-history/`. The
+full original text of this section remains in git history; it was collapsed
+because keeping ~120 lines describing a deleted design at the top level of the
+handoff was actively misleading.
 
 ---
 
@@ -373,9 +338,29 @@ employee `NT$190,000`; growth `NT$44,000`; target `NT$2,400,000`; progress
   redirects to `/l2/people` rather than deep-linking to an open drawer.
   Acceptable for now; would need a URL-driven drawer state if deep links
   become a requirement.
-- **`dist/` and 859KB main JS chunk**: Recharts is the majority of that
-  weight. Not addressed — code-splitting is explicitly a Task 7 concern, not
-  a defect.
+- **~1 MB main JS chunk**: Recharts is the majority of that weight. Task 7
+  reviewed and accepted it — splitting it is a bundling change, not polish.
+  Fine over the Pages CDN; a slower first paint on poor connections.
+- **`HashRouter` is a deployment constraint, not a preference.** If the app
+  ever moves to a host with rewrite rules (Netlify, Vercel, S3+CloudFront),
+  switching back to `BrowserRouter` is a one-line change and gives cleaner
+  URLs. Do not change it while the target is GitHub Pages.
+- **Assistant intent matching is keyword-based.** Paraphrases outside the
+  keywords fall to an honest "I can't answer that from this page" rather
+  than a guess. A live model would replace `demoAssistant` behind the
+  existing `AssistantService` interface; capability filtering must stay
+  outside the model.
+- **Assistant question queue depth is one.** Rapid suggestion clicks collapse to the newest
+  question by design; the pending banner shows what is queued, but not that
+  something was replaced.
+- **Pie-slice hover is mouse-only.** The exact figures are in the adjacent
+  legend, so nothing is lost by keyboard or touch, but there is no touch
+  equivalent of the lift.
+- **Onboarding "not appearing" is almost always stale `localStorage`.** The
+  logic is correct at every path (clean → sign-in → onboarding; complete →
+  role home; switching to a non-onboarded role → onboarding). A browser that
+  has already completed it will not show it again — that is the spec
+  (`05_ONBOARDING.md`). Use 重設示範資料, or clear the `evp.` prefix.
 - Two Task 0 audit risks remain genuinely unresolved because they require
   product input, not more code: **R2/R3 were resolved** for the canonical
   L3 demo profile in Task 2/3 (814,000 / 2,400,000 / 33.9% / 5.0% — all

@@ -16,8 +16,12 @@ current code.
 |---|---|
 | Tasks 0–5 | **Complete.** Repo audit/domain interfaces, app shell + tokens + guards + mock/live adapter boundary, onboarding (L1/L2/L3), L3 employee, L2 company, L1 fund-manager. |
 | **L3 My Plan visual redesign** | **Implemented and reviewed through several passes.** Direction 示意 A was chosen from three rendered mockups and built; four refinement passes followed (blue header, purple growth colour, a reaction layer, a responsive fix). |
-| Task 6 | **Complete.** Cross-role integration: capability-gated controls, role-correct notification deep links + persisted read state, global search (⌘K), help drawer FAQ, freshness coverage. |
-| Task 7 | **Not started.** Responsive below 1024px, keyboard/focus/reduced-motion audit, final Traditional Chinese copy pass, demo seed reset tooling. |
+| Task 6 | **Complete.** Capability-gated controls, role-correct notification deep links + persisted read state, global search (⌘K), help-drawer FAQ, freshness coverage. |
+| Task 7 | **Complete.** Focus trap/restore + skip link, shared `ConfirmDialog`, calculator form persistence, demo seed reset, currency-format consolidation. |
+| **Platform theme** | **Complete.** The My Plan direction was extracted into shared components and applied across L1/L2/L3. Authority: `docs/ALPHA_PLATFORM_DESIGN_SYSTEM.md`. |
+| Guided tour | **Complete.** `features/tour/` — replayable, role-specific, route-aware, measured positioning. |
+| Alpha assistant | **Complete.** `features/assistant/` — page-aware and grounded; deterministic engine, no generative backend. |
+| Deployment | **Prepared, not pushed.** GitHub Pages: `base: './'`, `HashRouter`, Actions workflow. Remote is `github.com/pikafi/evp-demo`. |
 
 **This is a presentation-ready functional demo, not a production platform.** No
 backend, no real auth, no database — by design. All data comes from a typed mock
@@ -161,15 +165,31 @@ Also non-negotiable:
 
 ### The composition circle must stay data-driven
 
-Verified from the live DOM: all three wedges start at `M 50 50` (same centre),
-share radius `49.5`, sweep `256.51° / 84.03° / 19.46°` against
-`71.3/23.3/5.4 × 360`, sum to 360°, and carry `transform: none`.
+All three wedges start at `M 50 50` (same centre), share one radius, sweep
+angles generated from their own percentages, and sum to 360°. Changing any
+figure changes only the proportions — no wedge is positioned by hand.
 
-**Do not reintroduce an offset or exploded slice.** An earlier pass had one; it
-was removed on instruction. Each wedge starts exactly where the last ended, so
-changing any figure changes only the proportions. The only permitted emphasis is
-a brief scale of the whole `<g>` about its own centre (`mood-pie`), which moves
-every wedge together and leaves the chart joined.
+**At rest the chart is contiguous and every wedge carries `transform: none`.**
+
+Two emphases are permitted, and both preserve that:
+
+1. `mood-pie` — a brief scale of the whole `<g>` about its own centre, moving
+   every wedge together.
+2. **Hover lift** (added later, on explicit instruction) — the hovered wedge
+   translates outward along **its own bisector**, an offset computed from the
+   same angles that drew it, and returns on leave. The other wedges dim to
+   0.72 rather than the hovered one brightening, because the wedge colours
+   carry meaning.
+
+> ⚠️ **This relaxes an earlier rule.** A previous pass had a *static* exploded
+> slice and it was removed on instruction. The distinction that makes the
+> hover acceptable: the explosion is **transient and input-driven**, so the
+> chart at rest still reads as one whole and can never be left in a state that
+> misrepresents the split. A permanent offset is still forbidden.
+
+Geometry note: `r` now reserves `POP` (4 viewBox units) of headroom and the
+reveal mask is widened by the same amount, so a lifted wedge is clipped by
+neither the viewBox nor the draw-in mask.
 
 ---
 
@@ -315,11 +335,14 @@ location.href='/l3/plan';
 
 Carried forward honestly; none is a blocker.
 
-- **`接近目標` sits awkwardly against 33.9%.** The state is truthful — 48.6 vs 65
-  really is 16.4 years early — but "快到了！" beside a 33.9% bar can read as
-  contradictory at a glance.
-- **`concern` has no real event behind it** (see §3). Needs a second seed
-  profile to be fully convincing.
+- ~~**`接近目標` sits awkwardly against 33.9%.**~~ **Resolved.** The mood engine
+  now separates funded progress from projected timing: `快到了` is owned solely
+  by funded progress (≥70%), and finishing early is a distinct
+  `ahead-of-schedule` state. At 33.9% the page says 進度比預期更快, not 快到了.
+- ~~**`concern` has no real event behind it.**~~ **Resolved.** Warnings are now
+  cause-specific (`projected-shortfall`, `missed-contribution`,
+  `asset-decline`, `pace-slower`, `stale-data`), each with its own trigger,
+  copy and highlighted metric.
 - **The reaction strip adds ~110px to the hero card.** Progress now sits close
   to the fold at 1024.
 - **The idle bob runs on only three of five states.** `nearly` and `concern`
@@ -336,6 +359,17 @@ Carried forward honestly; none is a blocker.
 - **`預估可達成目標` uses the blue chip tone**, not green, since finance green is
   ruled out. Positive status and neutral brand therefore share a colour family.
   Fine with one status; would not scale to a page with several.
+- **The demo-state controller and the assistant launcher share the bottom
+  edge.** The launcher is docked bottom-right at `bottom-20`, above the
+  centred demo pill; measured clear at 1440 and 1024. Narrower widths were not
+  tested — below 1024 is out of scope.
+- **Pie-slice hover is mouse-only.** The exact figures sit in the legend
+  beside the chart, so nothing is lost by keyboard or touch, but there is no
+  touch equivalent of the lift.
+- **Stale-data staleness is measured against a fixed fixture date.** The seed
+  stamp is 2026-07-06; as real time passes it will eventually cross the
+  60-day warning threshold and take over the page. Thresholds are deliberately
+  generous, but refresh the fixture before a presentation.
 
 ---
 
@@ -346,5 +380,13 @@ Carried forward honestly; none is a blocker.
   `docs/ALPHA_PLATFORM_DESIGN_SYSTEM.md`, which is now the authority for
   everything shared across pages. My Plan's *layout* and *thresholds* still must
   not be copied onto other pages — only the extracted system is shared.
-- Task 6 is complete. Task 7 remains pending and out of scope until asked.
+- Tasks 6 and 7 are complete, as are the guided tour and the Alpha assistant.
+  Nothing in the Task 0–7 numbering remains outstanding.
 - Do not restart the layout, and do not return to any direction in §9.
+- **Do not replace `HashRouter` while GitHub Pages is the deployment target.**
+  It is there because Pages has no rewrite rules, not as a preference.
+- **Do not reuse L3 My Plan's retirement thresholds on any other page.** Each
+  page owns its own evaluator: `platformPulse` (L1), `workforcePulse` (L2).
+- **Do not give the assistant knowledge of its own.** It may only state what a
+  page published through `PageContext`; warnings are the page's own
+  `Reaction`, restated verbatim.

@@ -1,4 +1,12 @@
-# Demo Scope — Task 5 (L1 Fund Manager)
+# Demo Scope — Task 5 (L1 Fund Manager) — HISTORICAL
+
+> ⚠️ **Superseded. Task 5 is complete, as are Tasks 6 and 7 and two
+> post-Task-7 extensions.** This file is the scoping note that was written
+> *before* Task 5 and is kept only as a record of what was planned and
+> deliberately deferred. Its "out of scope" list has since been built.
+>
+> For current state read `CURRENT_PROJECT_HANDOFF.md`; for anything visual or
+> interactive, `docs/ALPHA_PLATFORM_DESIGN_SYSTEM.md`.
 
 Snapshot taken 2026-07-28. Source: `CURRENT_PROJECT_HANDOFF.md` §7–8, cross-checked
 against `routes.tsx` (current `Placeholder task={5}` stubs) and
@@ -116,12 +124,13 @@ result) with filter/export.
   run from `evp-app/` — quote the path, it has a leading space in its parent:
   `/Users/pikafi/Desktop/ /EVP/evp-app`).
 
-## Explicitly out of scope for Task 5
+## Explicitly out of scope for Task 5 — ALL SINCE BUILT
 
-- Cross-role integration, global search/command menu, notifications/help
-  polish, deep links (Task 6).
-- Responsive breakpoints below 1024px, keyboard/focus/reduced-motion audit,
-  final Traditional Chinese copy pass, demo seed reset tooling (Task 7).
+- ~~Cross-role integration, global search/command menu, notifications/help
+  polish, deep links~~ — **built in Task 6.**
+- ~~Keyboard/focus/reduced-motion audit, demo seed reset tooling~~ — **built
+  in Task 7.** Responsive work covers 1440px and 1024px; below 1024 remains
+  out of scope.
 - Redesigning anything already shipped in Tasks 1–4 (shell, onboarding, L2,
   L3) — those are final unless Task 5 surfaces a genuine defect (e.g. the
   masking-gap class of bug called out above).
